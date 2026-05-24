@@ -74,10 +74,7 @@ Visualizer::Visualizer()
 }
 
 void Visualizer::run() {
-    sf::Clock frameClock;
-
     while (window_.isOpen()) {
-        float deltaMs = frameClock.restart().asSeconds() * 1000.f;
         layoutButtons();
 
         sf::Event event;
@@ -86,9 +83,8 @@ void Visualizer::run() {
         }
 
         if (compareMode_ && compareAnimationRunning_ && !paused_) {
-            advanceCompareAnimation(cellsPerStep(), deltaMs);
+            advanceCompareAnimation(cellsPerStep());
         } else if (animationRunning_ && !paused_) {
-            elapsedMs_ += deltaMs;
             advanceAnimation(cellsPerStep());
         }
 
@@ -295,6 +291,8 @@ void Visualizer::startVisualization() {
     animationRunning_ = !result_.visited.empty() || !result_.path.empty();
     paused_ = false;
     showingPath_ = false;
+    elapsedMs_ = 0.0;
+    animationClock_.restart();
     status_ = result_.message;
 
     if (!animationRunning_) {
@@ -322,7 +320,9 @@ void Visualizer::startCompareVisualization() {
         run.result = Algorithms::run(algorithms[i], snapshot);
         run.visitedMarks.assign(grid_.size(), 0);
         run.pathMarks.assign(grid_.size(), 0);
+        run.elapsedMs = 0.0;
         run.running = !run.result.visited.empty() || !run.result.path.empty();
+        run.clock.restart();
         compareAnimationRunning_ = compareAnimationRunning_ || run.running;
         compareRuns_.push_back(run);
     }
@@ -339,8 +339,25 @@ void Visualizer::togglePause() {
     }
     paused_ = !paused_;
     if (compareMode_) {
+        for (std::size_t i = 0; i < compareRuns_.size(); ++i) {
+            if (!compareRuns_[i].running) {
+                continue;
+            }
+            if (paused_) {
+                compareRuns_[i].elapsedMs += compareRuns_[i].clock.getElapsedTime().asSeconds() * 1000.0;
+                compareRuns_[i].clock.restart();
+            } else {
+                compareRuns_[i].clock.restart();
+            }
+        }
         status_ = paused_ ? "Comparison paused." : "Comparing all algorithms side by side.";
     } else {
+        if (paused_) {
+            elapsedMs_ += animationClock_.getElapsedTime().asSeconds() * 1000.0;
+            animationClock_.restart();
+        } else {
+            animationClock_.restart();
+        }
         status_ = paused_ ? "Paused." : result_.message;
     }
 }
@@ -350,12 +367,26 @@ void Visualizer::stepOnce() {
         return;
     }
 
-    paused_ = true;
     if (compareMode_) {
-        advanceCompareAnimation(1, 0.0);
+        if (!paused_) {
+            for (std::size_t i = 0; i < compareRuns_.size(); ++i) {
+                if (!compareRuns_[i].running) {
+                    continue;
+                }
+                compareRuns_[i].elapsedMs += compareRuns_[i].clock.getElapsedTime().asSeconds() * 1000.0;
+                compareRuns_[i].clock.restart();
+            }
+        }
+        paused_ = true;
+        advanceCompareAnimation(1);
         return;
     }
 
+    if (!paused_ && animationRunning_) {
+        elapsedMs_ += animationClock_.getElapsedTime().asSeconds() * 1000.0;
+        animationClock_.restart();
+    }
+    paused_ = true;
     advanceAnimation(1);
 }
 
@@ -380,12 +411,13 @@ void Visualizer::advanceAnimation(int steps) {
 
         animationRunning_ = false;
         paused_ = false;
+        elapsedMs_ += animationClock_.getElapsedTime().asSeconds() * 1000.0;
         status_ = result_.found ? "Done. The highlighted route is the reconstructed path."
                                 : result_.message;
     }
 }
 
-void Visualizer::advanceCompareAnimation(int steps, double deltaMs) {
+void Visualizer::advanceCompareAnimation(int steps) {
     bool anyRunning = false;
 
     for (std::size_t i = 0; i < compareRuns_.size(); ++i) {
@@ -394,8 +426,10 @@ void Visualizer::advanceCompareAnimation(int steps, double deltaMs) {
             continue;
         }
 
-        run.elapsedMs += deltaMs;
         run.running = advanceRun(run, steps);
+        if (!run.running) {
+            run.elapsedMs += run.clock.getElapsedTime().asSeconds() * 1000.0;
+        }
         anyRunning = anyRunning || run.running;
     }
 
@@ -582,7 +616,7 @@ void Visualizer::drawGrid() {
     window_.draw(statBar);
 
     std::stringstream stats;
-    stats << "Timer " << timerText()
+    stats << "Anim " << timerText()
           << "    Visited " << visitedCursor_ << "/" << result_.visited.size()
           << "    Path " << pathCursor_ << "/" << result_.path.size()
           << "    Cost " << (result_.found ? result_.pathCost : 0)
@@ -635,7 +669,7 @@ void Visualizer::drawGrid() {
 
 void Visualizer::drawCompareGrid() {
     drawText("Side-by-side comparison", 18, GridLeft, 94.f, TextDark, true);
-    drawText("All panels use the same walls, start, target, speed, and animation clock.",
+    drawText("Anim follows drawing speed. Compute is actual algorithm execution time.",
              13,
              GridLeft + 214.f,
              99.f,
@@ -667,19 +701,28 @@ void Visualizer::drawMiniGrid(const CompareRun& run, float x, float y, float wid
 
     drawText(run.result.name, 15, x + 12.f, y + 8.f, TextDark, true);
 
+    double visibleElapsed = run.elapsedMs;
+    if (run.running && !paused_) {
+        visibleElapsed += run.clock.getElapsedTime().asSeconds() * 1000.0;
+    }
+
     std::stringstream stats;
-    stats << formatTimer(run.elapsedMs)
+    stats << "Anim " << formatTimer(visibleElapsed)
           << "  V " << run.visitedCursor << "/" << run.result.visited.size()
           << "  P " << run.pathCursor << "/" << run.result.path.size()
           << "  C " << (run.result.found ? run.result.pathCost : 0);
     drawText(stats.str(), 12, x + 12.f, y + 32.f, TextMuted);
+
+    std::stringstream computeStats;
+    computeStats << "Compute " << std::fixed << std::setprecision(2) << run.result.computeMs << " ms";
+    drawText(computeStats.str(), 12, x + 12.f, y + 48.f, TextDark);
 
     if (!run.result.found && !run.result.message.empty() && run.result.path.empty()) {
         drawText("No route", 12, x + width - 72.f, y + 32.f, CellTarget);
     }
 
     const float gridX = x + 12.f;
-    const float gridY = y + 62.f;
+    const float gridY = y + 74.f;
     sf::RectangleShape cellShape(sf::Vector2f(MiniCellSize - 1.f, MiniCellSize - 1.f));
 
     for (int row = 0; row < grid_.rows(); ++row) {
@@ -806,7 +849,11 @@ std::string Visualizer::toolName() const {
 }
 
 std::string Visualizer::timerText() const {
-    return formatTimer(elapsedMs_);
+    double visibleElapsed = elapsedMs_;
+    if (animationRunning_ && !paused_) {
+        visibleElapsed += animationClock_.getElapsedTime().asSeconds() * 1000.0;
+    }
+    return formatTimer(visibleElapsed);
 }
 
 std::string Visualizer::formatTimer(double elapsedMs) const {

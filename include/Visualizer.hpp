@@ -34,6 +34,7 @@ struct CompareRun {
     SearchResult result;
     std::vector<unsigned char> visitedMarks;
     std::vector<unsigned char> pathMarks;
+    sf::Clock clock;
     std::size_t visitedCursor;
     std::size_t pathCursor;
     double elapsedMs;
@@ -64,7 +65,7 @@ private:
     void togglePause();
     void stepOnce();
     void advanceAnimation(int steps);
-    void advanceCompareAnimation(int steps, double deltaMs);
+    void advanceCompareAnimation(int steps);
     bool advanceRun(CompareRun& run, int steps);
     void clearVisualization();
     void resetMarks();
@@ -117,6 +118,7 @@ private:
     bool animationRunning_;
     bool paused_;
     bool showingPath_;
+    sf::Clock animationClock_;
     std::size_t visitedCursor_;
     std::size_t pathCursor_;
     double elapsedMs_;
