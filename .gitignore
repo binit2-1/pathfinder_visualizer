@@ -1,0 +1,7 @@
+pathfinder
+*.o
+*.out
+*.exe
+.DS_Store
+.agents/
+.codex/
