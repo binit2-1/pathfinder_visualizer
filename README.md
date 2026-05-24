@@ -4,6 +4,7 @@ An SFML visualizer for common pathfinding algorithms:
 
 - Breadth-first Search (BFS)
 - Depth-first Search (DFS)
+- A* Search
 - Dijkstra
 - Floyd-Warshall
 
@@ -51,11 +52,11 @@ g++ pathfinder.cpp src/Algorithms.cpp src/Button.cpp src/Grid.cpp src/Visualizer
 - Right click and drag to erase walls.
 - Click and drag the green `S` or red `T` cell to move start or target.
 - Use `Visualize` to simulate the selected algorithm.
-- Use `Compare All` to simulate BFS, DFS, Dijkstra, and Floyd-Warshall side by side with separate timers.
+- Use `Compare All` to simulate BFS, DFS, A*, Dijkstra, and Floyd-Warshall side by side with separate timers.
 - Use `Pause`, `Resume`, or `Step` to inspect the simulation.
 - Use `Clear Path`, `Clear Walls`, `Clear Board`, or `Random Maze` to reset the workspace.
 - Use `Fullscreen` or press `F11` to switch between windowed and fullscreen mode.
-- Keyboard shortcuts: `Space` visualize/pause, `A` compare all, `C` clear path, `F11` fullscreen, `1` BFS, `2` DFS, `3` Dijkstra, `4` Floyd-Warshall, `Esc` quit.
+- Keyboard shortcuts: `Space` visualize/pause, `A` compare all, `C` clear path, `F11` fullscreen, `1` BFS, `2` DFS, `3` Dijkstra, `4` A*, `5` Floyd-Warshall, `Esc` quit.
 
 ## Project Structure
 
@@ -67,7 +68,7 @@ include/Algorithms.hpp Algorithm interface
 include/Button.hpp     UI button component
 include/Visualizer.hpp SFML visualizer app
 src/Grid.cpp           Grid state and wall editing
-src/Algorithms.cpp     BFS, DFS, Dijkstra, Floyd-Warshall
+src/Algorithms.cpp     BFS, DFS, A*, Dijkstra, Floyd-Warshall
 src/Button.cpp         Button rendering and hit testing
 src/Visualizer.cpp     UI, animation, timer, and event loop
 ```

@@ -18,9 +18,9 @@ namespace {
     const float PanelWidth = 252.f;
     const float ButtonHeight = 30.f;
     const float ButtonGap = 10.f;
-    const float MiniPanelWidth = 386.f;
-    const float MiniPanelHeight = 262.f;
-    const float MiniCellSize = 10.f;
+    const float MiniPanelWidth = 250.f;
+    const float MiniPanelHeight = 224.f;
+    const float MiniCellSize = 8.f;
 
     const sf::Color AppBackground(241, 245, 249);
     const sf::Color TopBar(15, 23, 42);
@@ -101,8 +101,9 @@ void Visualizer::layoutButtons() {
     const float half = (PanelWidth - ButtonGap) / 2.f;
     const float third = (PanelWidth - ButtonGap * 2.f) / 3.f;
 
-    buttons_.push_back(UiButton("alg_bfs", "BFS", PanelX, 122.f, half, ButtonHeight));
-    buttons_.push_back(UiButton("alg_dfs", "DFS", PanelX + half + ButtonGap, 122.f, half, ButtonHeight));
+    buttons_.push_back(UiButton("alg_bfs", "BFS", PanelX, 122.f, third, ButtonHeight));
+    buttons_.push_back(UiButton("alg_dfs", "DFS", PanelX + third + ButtonGap, 122.f, third, ButtonHeight));
+    buttons_.push_back(UiButton("alg_astar", "A*", PanelX + (third + ButtonGap) * 2.f, 122.f, third, ButtonHeight));
     buttons_.push_back(UiButton("alg_dijkstra", "Dijkstra", PanelX, 158.f, half, ButtonHeight));
     buttons_.push_back(UiButton("alg_floyd", "Floyd", PanelX + half + ButtonGap, 158.f, half, ButtonHeight));
 
@@ -130,6 +131,7 @@ void Visualizer::layoutButtons() {
         button.selected =
             (button.id == "alg_bfs" && selectedAlgorithm_ == AlgorithmType::Bfs) ||
             (button.id == "alg_dfs" && selectedAlgorithm_ == AlgorithmType::Dfs) ||
+            (button.id == "alg_astar" && selectedAlgorithm_ == AlgorithmType::AStar) ||
             (button.id == "alg_dijkstra" && selectedAlgorithm_ == AlgorithmType::Dijkstra) ||
             (button.id == "alg_floyd" && selectedAlgorithm_ == AlgorithmType::FloydWarshall) ||
             (button.id == "speed_slow" && speed_ == SpeedMode::Slow) ||
@@ -177,6 +179,9 @@ void Visualizer::handleEvent(const sf::Event& event) {
             selectedAlgorithm_ = AlgorithmType::Dijkstra;
             clearVisualization();
         } else if (event.key.code == sf::Keyboard::Num4) {
+            selectedAlgorithm_ = AlgorithmType::AStar;
+            clearVisualization();
+        } else if (event.key.code == sf::Keyboard::Num5) {
             selectedAlgorithm_ = AlgorithmType::FloydWarshall;
             clearVisualization();
         }
@@ -223,6 +228,9 @@ void Visualizer::handleButton(const std::string& id) {
         clearVisualization();
     } else if (id == "alg_dfs") {
         selectedAlgorithm_ = AlgorithmType::Dfs;
+        clearVisualization();
+    } else if (id == "alg_astar") {
+        selectedAlgorithm_ = AlgorithmType::AStar;
         clearVisualization();
     } else if (id == "alg_dijkstra") {
         selectedAlgorithm_ = AlgorithmType::Dijkstra;
@@ -306,9 +314,10 @@ void Visualizer::startCompareVisualization() {
     clearVisualization();
 
     GridSnapshot snapshot = grid_.snapshot();
-    AlgorithmType algorithms[4] = {
+    AlgorithmType algorithms[5] = {
         AlgorithmType::Bfs,
         AlgorithmType::Dfs,
+        AlgorithmType::AStar,
         AlgorithmType::Dijkstra,
         AlgorithmType::FloydWarshall
     };
@@ -317,7 +326,7 @@ void Visualizer::startCompareVisualization() {
     compareAnimationRunning_ = false;
     compareRuns_.clear();
 
-    for (int i = 0; i < 4; ++i) {
+    for (int i = 0; i < 5; ++i) {
         CompareRun run;
         run.result = Algorithms::run(algorithms[i], snapshot);
         run.visitedMarks.assign(grid_.size(), 0);
@@ -558,7 +567,7 @@ void Visualizer::drawTopBar() {
     window_.draw(bar);
 
     drawText("Interactive Shortest Path Visualizer", 28, 24.f, 18.f, sf::Color::White, true);
-    drawText("BFS, DFS, Dijkstra, and Floyd-Warshall on one editable grid",
+    drawText("BFS, DFS, A*, Dijkstra, and Floyd-Warshall on one editable grid",
              14,
              26.f,
              55.f,
@@ -643,12 +652,12 @@ void Visualizer::drawCompareGrid() {
 
     const float startX = GridLeft;
     const float startY = 124.f;
-    const float gapX = 18.f;
-    const float gapY = 16.f;
+    const float gapX = 16.f;
+    const float gapY = 18.f;
 
     for (std::size_t i = 0; i < compareRuns_.size(); ++i) {
-        int row = static_cast<int>(i) / 2;
-        int col = static_cast<int>(i) % 2;
+        int row = static_cast<int>(i) / 3;
+        int col = static_cast<int>(i) % 3;
         float x = startX + col * (MiniPanelWidth + gapX);
         float y = startY + row * (MiniPanelHeight + gapY);
         drawMiniGrid(compareRuns_[i], x, y, MiniPanelWidth, MiniPanelHeight);

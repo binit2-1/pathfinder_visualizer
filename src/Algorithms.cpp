@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdlib>
 #include <functional>
 #include <limits>
 #include <queue>
@@ -27,6 +28,11 @@ namespace {
 
     bool canVisit(const GridSnapshot& grid, int row, int col) {
         return grid.inBounds(row, col) && !grid.isWall(row, col);
+    }
+
+    int heuristic(const GridSnapshot& grid, int index) {
+        Coord cell = coordFromIndex(grid, index);
+        return std::abs(cell.row - grid.target.row) + std::abs(cell.col - grid.target.col);
     }
 
     std::vector<Coord> reconstructPath(const GridSnapshot& grid,
@@ -227,6 +233,64 @@ namespace {
         return result;
     }
 
+    SearchResult runAStar(const GridSnapshot& grid) {
+        SearchResult result = makeResult(AlgorithmType::AStar);
+        const int total = grid.rows * grid.cols;
+        const int source = grid.index(grid.start);
+        const int target = grid.index(grid.target);
+
+        typedef std::pair<int, int> QueueItem;
+        std::priority_queue<QueueItem, std::vector<QueueItem>, std::greater<QueueItem> > queue;
+        std::vector<int> gScore(total, INF);
+        std::vector<int> parent(total, -1);
+        std::vector<unsigned char> closed(total, 0);
+
+        gScore[source] = 0;
+        queue.push(QueueItem(heuristic(grid, source), source));
+
+        while (!queue.empty()) {
+            QueueItem item = queue.top();
+            queue.pop();
+            int current = item.second;
+
+            if (closed[current]) {
+                continue;
+            }
+            closed[current] = 1;
+            result.visited.push_back(coordFromIndex(grid, current));
+
+            if (current == target) {
+                result.found = true;
+                break;
+            }
+
+            int row = indexToRow(grid, current);
+            int col = indexToCol(grid, current);
+            for (int i = 0; i < 4; ++i) {
+                int nextRow = row + DR[i];
+                int nextCol = col + DC[i];
+                if (!canVisit(grid, nextRow, nextCol)) {
+                    continue;
+                }
+
+                int next = grid.index(nextRow, nextCol);
+                int candidateG = gScore[current] + 1;
+                if (candidateG < gScore[next]) {
+                    gScore[next] = candidateG;
+                    parent[next] = current;
+                    queue.push(QueueItem(candidateG + heuristic(grid, next), next));
+                }
+            }
+        }
+
+        result.path = reconstructPath(grid, parent);
+        result.found = !result.path.empty();
+        result.pathCost = result.found ? gScore[target] : 0;
+        result.message = result.found ? "A* found an optimal path using a Manhattan-distance heuristic."
+                                      : "A* could not reach the target.";
+        return result;
+    }
+
     SearchResult runFloydWarshall(const GridSnapshot& grid) {
         SearchResult result = makeResult(AlgorithmType::FloydWarshall);
         const int total = grid.rows * grid.cols;
@@ -336,6 +400,8 @@ namespace Algorithms {
                 return "Breadth-first Search";
             case AlgorithmType::Dfs:
                 return "Depth-first Search";
+            case AlgorithmType::AStar:
+                return "A* Search";
             case AlgorithmType::Dijkstra:
                 return "Dijkstra";
             case AlgorithmType::FloydWarshall:
@@ -354,6 +420,9 @@ namespace Algorithms {
                 break;
             case AlgorithmType::Dfs:
                 result = runDfs(grid);
+                break;
+            case AlgorithmType::AStar:
+                result = runAStar(grid);
                 break;
             case AlgorithmType::Dijkstra:
                 result = runDijkstra(grid);
