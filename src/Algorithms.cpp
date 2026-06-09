@@ -29,6 +29,15 @@ namespace {
         return grid.inBounds(row, col) && !grid.isWall(row, col);
     }
 
+    int absDiff(int lhs, int rhs) {
+        return lhs > rhs ? lhs - rhs : rhs - lhs;
+    }
+
+    int manhattanDistance(const GridSnapshot& grid, int from, int to) {
+        return absDiff(indexToRow(grid, from), indexToRow(grid, to)) +
+               absDiff(indexToCol(grid, from), indexToCol(grid, to));
+    }
+
     std::vector<Coord> reconstructPath(const GridSnapshot& grid,
                                        const std::vector<int>& parent) {
         const int source = grid.index(grid.start);
@@ -227,6 +236,65 @@ namespace {
         return result;
     }
 
+    SearchResult runAStar(const GridSnapshot& grid) {
+        SearchResult result = makeResult(AlgorithmType::AStar);
+        const int total = grid.rows * grid.cols;
+        const int source = grid.index(grid.start);
+        const int target = grid.index(grid.target);
+
+        typedef std::pair<std::pair<int, int>, int> QueueItem;
+        std::priority_queue<QueueItem, std::vector<QueueItem>, std::greater<QueueItem> > queue;
+        std::vector<int> distance(total, INF);
+        std::vector<int> parent(total, -1);
+        std::vector<unsigned char> closed(total, 0);
+
+        distance[source] = 0;
+        queue.push(QueueItem(std::make_pair(manhattanDistance(grid, source, target), 0), source));
+
+        while (!queue.empty()) {
+            QueueItem item = queue.top();
+            queue.pop();
+            int current = item.second;
+
+            if (closed[current]) {
+                continue;
+            }
+            closed[current] = 1;
+            result.visited.push_back(coordFromIndex(grid, current));
+
+            if (current == target) {
+                result.found = true;
+                break;
+            }
+
+            int row = indexToRow(grid, current);
+            int col = indexToCol(grid, current);
+            for (int i = 0; i < 4; ++i) {
+                int nextRow = row + DR[i];
+                int nextCol = col + DC[i];
+                if (!canVisit(grid, nextRow, nextCol)) {
+                    continue;
+                }
+
+                int next = grid.index(nextRow, nextCol);
+                int candidate = distance[current] + 1;
+                if (candidate < distance[next]) {
+                    distance[next] = candidate;
+                    parent[next] = current;
+                    int heuristic = manhattanDistance(grid, next, target);
+                    queue.push(QueueItem(std::make_pair(candidate + heuristic, heuristic), next));
+                }
+            }
+        }
+
+        result.path = reconstructPath(grid, parent);
+        result.found = !result.path.empty();
+        result.pathCost = result.found ? distance[target] : 0;
+        result.message = result.found ? "A* found the shortest path using Manhattan distance."
+                                      : "A* could not reach the target.";
+        return result;
+    }
+
     SearchResult runFloydWarshall(const GridSnapshot& grid) {
         SearchResult result = makeResult(AlgorithmType::FloydWarshall);
         const int total = grid.rows * grid.cols;
@@ -338,6 +406,8 @@ namespace Algorithms {
                 return "Depth-first Search";
             case AlgorithmType::Dijkstra:
                 return "Dijkstra";
+            case AlgorithmType::AStar:
+                return "A* Search";
             case AlgorithmType::FloydWarshall:
                 return "Floyd-Warshall";
         }
@@ -357,6 +427,9 @@ namespace Algorithms {
                 break;
             case AlgorithmType::Dijkstra:
                 result = runDijkstra(grid);
+                break;
+            case AlgorithmType::AStar:
+                result = runAStar(grid);
                 break;
             case AlgorithmType::FloydWarshall:
                 result = runFloydWarshall(grid);

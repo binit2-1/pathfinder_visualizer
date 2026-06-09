@@ -18,9 +18,9 @@ namespace {
     const float PanelWidth = 252.f;
     const float ButtonHeight = 30.f;
     const float ButtonGap = 10.f;
-    const float MiniPanelWidth = 386.f;
-    const float MiniPanelHeight = 262.f;
-    const float MiniCellSize = 10.f;
+    const float MiniPanelWidth = 248.f;
+    const float MiniPanelHeight = 216.f;
+    const float MiniCellSize = 8.f;
 
     const sf::Color AppBackground(241, 245, 249);
     const sf::Color TopBar(15, 23, 42);
@@ -99,27 +99,28 @@ void Visualizer::layoutButtons() {
 
     buttons_.push_back(UiButton("alg_bfs", "BFS", PanelX, 122.f, half, ButtonHeight));
     buttons_.push_back(UiButton("alg_dfs", "DFS", PanelX + half + ButtonGap, 122.f, half, ButtonHeight));
-    buttons_.push_back(UiButton("alg_dijkstra", "Dijkstra", PanelX, 158.f, half, ButtonHeight));
-    buttons_.push_back(UiButton("alg_floyd", "Floyd", PanelX + half + ButtonGap, 158.f, half, ButtonHeight));
+    buttons_.push_back(UiButton("alg_dijkstra", "Dijkstra", PanelX, 156.f, half, ButtonHeight));
+    buttons_.push_back(UiButton("alg_astar", "A*", PanelX + half + ButtonGap, 156.f, half, ButtonHeight));
+    buttons_.push_back(UiButton("alg_floyd", "Floyd-Warshall", PanelX, 190.f, PanelWidth, ButtonHeight));
 
-    buttons_.push_back(UiButton("visualize", "Visualize", PanelX, 224.f, half, ButtonHeight));
-    buttons_.push_back(UiButton("compare", "Compare All", PanelX + half + ButtonGap, 224.f, half, ButtonHeight));
-    buttons_.push_back(UiButton("pause", paused_ ? "Resume" : "Pause", PanelX, 260.f, half, ButtonHeight));
-    buttons_.push_back(UiButton("step", "Step", PanelX + half + ButtonGap, 260.f, half, ButtonHeight));
-    buttons_.push_back(UiButton("clear_path", "Clear Path", PanelX, 296.f, half, ButtonHeight));
-    buttons_.push_back(UiButton("random", "Random Maze", PanelX + half + ButtonGap, 296.f, half, ButtonHeight));
-    buttons_.push_back(UiButton("clear_walls", "Clear Walls", PanelX, 332.f, half, ButtonHeight));
-    buttons_.push_back(UiButton("clear_board", "Clear Board", PanelX + half + ButtonGap, 332.f, half, ButtonHeight));
-    buttons_.push_back(UiButton("fullscreen", fullscreen_ ? "Exit Fullscreen" : "Fullscreen", PanelX, 368.f, PanelWidth, ButtonHeight));
+    buttons_.push_back(UiButton("visualize", "Visualize", PanelX, 252.f, half, ButtonHeight));
+    buttons_.push_back(UiButton("compare", "Compare All", PanelX + half + ButtonGap, 252.f, half, ButtonHeight));
+    buttons_.push_back(UiButton("pause", paused_ ? "Resume" : "Pause", PanelX, 286.f, half, ButtonHeight));
+    buttons_.push_back(UiButton("step", "Step", PanelX + half + ButtonGap, 286.f, half, ButtonHeight));
+    buttons_.push_back(UiButton("clear_path", "Clear Path", PanelX, 320.f, half, ButtonHeight));
+    buttons_.push_back(UiButton("random", "Random Maze", PanelX + half + ButtonGap, 320.f, half, ButtonHeight));
+    buttons_.push_back(UiButton("clear_walls", "Clear Walls", PanelX, 354.f, half, ButtonHeight));
+    buttons_.push_back(UiButton("clear_board", "Clear Board", PanelX + half + ButtonGap, 354.f, half, ButtonHeight));
+    buttons_.push_back(UiButton("fullscreen", fullscreen_ ? "Exit Fullscreen" : "Fullscreen", PanelX, 388.f, PanelWidth, ButtonHeight));
 
-    buttons_.push_back(UiButton("speed_slow", "Slow", PanelX, 434.f, third, ButtonHeight));
-    buttons_.push_back(UiButton("speed_avg", "Average", PanelX + third + ButtonGap, 434.f, third, ButtonHeight));
-    buttons_.push_back(UiButton("speed_fast", "Fast", PanelX + (third + ButtonGap) * 2.f, 434.f, third, ButtonHeight));
+    buttons_.push_back(UiButton("speed_slow", "Slow", PanelX, 448.f, third, ButtonHeight));
+    buttons_.push_back(UiButton("speed_avg", "Average", PanelX + third + ButtonGap, 448.f, third, ButtonHeight));
+    buttons_.push_back(UiButton("speed_fast", "Fast", PanelX + (third + ButtonGap) * 2.f, 448.f, third, ButtonHeight));
 
-    buttons_.push_back(UiButton("tool_wall", "Wall", PanelX, 502.f, half, ButtonHeight));
-    buttons_.push_back(UiButton("tool_erase", "Erase", PanelX + half + ButtonGap, 502.f, half, ButtonHeight));
-    buttons_.push_back(UiButton("tool_start", "Move Start", PanelX, 538.f, half, ButtonHeight));
-    buttons_.push_back(UiButton("tool_target", "Move Target", PanelX + half + ButtonGap, 538.f, half, ButtonHeight));
+    buttons_.push_back(UiButton("tool_wall", "Wall", PanelX, 512.f, half, ButtonHeight));
+    buttons_.push_back(UiButton("tool_erase", "Erase", PanelX + half + ButtonGap, 512.f, half, ButtonHeight));
+    buttons_.push_back(UiButton("tool_start", "Move Start", PanelX, 546.f, half, ButtonHeight));
+    buttons_.push_back(UiButton("tool_target", "Move Target", PanelX + half + ButtonGap, 546.f, half, ButtonHeight));
 
     for (std::size_t i = 0; i < buttons_.size(); ++i) {
         UiButton& button = buttons_[i];
@@ -127,6 +128,7 @@ void Visualizer::layoutButtons() {
             (button.id == "alg_bfs" && selectedAlgorithm_ == AlgorithmType::Bfs) ||
             (button.id == "alg_dfs" && selectedAlgorithm_ == AlgorithmType::Dfs) ||
             (button.id == "alg_dijkstra" && selectedAlgorithm_ == AlgorithmType::Dijkstra) ||
+            (button.id == "alg_astar" && selectedAlgorithm_ == AlgorithmType::AStar) ||
             (button.id == "alg_floyd" && selectedAlgorithm_ == AlgorithmType::FloydWarshall) ||
             (button.id == "speed_slow" && speed_ == SpeedMode::Slow) ||
             (button.id == "speed_avg" && speed_ == SpeedMode::Average) ||
@@ -173,6 +175,9 @@ void Visualizer::handleEvent(const sf::Event& event) {
             selectedAlgorithm_ = AlgorithmType::Dijkstra;
             clearVisualization();
         } else if (event.key.code == sf::Keyboard::Num4) {
+            selectedAlgorithm_ = AlgorithmType::AStar;
+            clearVisualization();
+        } else if (event.key.code == sf::Keyboard::Num5) {
             selectedAlgorithm_ = AlgorithmType::FloydWarshall;
             clearVisualization();
         }
@@ -222,6 +227,9 @@ void Visualizer::handleButton(const std::string& id) {
         clearVisualization();
     } else if (id == "alg_dijkstra") {
         selectedAlgorithm_ = AlgorithmType::Dijkstra;
+        clearVisualization();
+    } else if (id == "alg_astar") {
+        selectedAlgorithm_ = AlgorithmType::AStar;
         clearVisualization();
     } else if (id == "alg_floyd") {
         selectedAlgorithm_ = AlgorithmType::FloydWarshall;
@@ -304,10 +312,11 @@ void Visualizer::startCompareVisualization() {
     clearVisualization();
 
     GridSnapshot snapshot = grid_.snapshot();
-    AlgorithmType algorithms[4] = {
+    AlgorithmType algorithms[5] = {
         AlgorithmType::Bfs,
         AlgorithmType::Dfs,
         AlgorithmType::Dijkstra,
+        AlgorithmType::AStar,
         AlgorithmType::FloydWarshall
     };
 
@@ -315,7 +324,7 @@ void Visualizer::startCompareVisualization() {
     compareAnimationRunning_ = false;
     compareRuns_.clear();
 
-    for (int i = 0; i < 4; ++i) {
+    for (int i = 0; i < 5; ++i) {
         CompareRun run;
         run.result = Algorithms::run(algorithms[i], snapshot);
         run.visitedMarks.assign(grid_.size(), 0);
@@ -592,7 +601,7 @@ void Visualizer::drawTopBar() {
     window_.draw(bar);
 
     drawText("Interactive Shortest Path Visualizer", 28, 24.f, 18.f, sf::Color::White, true);
-    drawText("BFS, DFS, Dijkstra, and Floyd-Warshall on one editable grid",
+    drawText("BFS, DFS, Dijkstra, A*, and Floyd-Warshall on one editable grid",
              14,
              26.f,
              55.f,
@@ -679,10 +688,11 @@ void Visualizer::drawCompareGrid() {
     const float startY = 124.f;
     const float gapX = 18.f;
     const float gapY = 16.f;
+    const int columns = 3;
 
     for (std::size_t i = 0; i < compareRuns_.size(); ++i) {
-        int row = static_cast<int>(i) / 2;
-        int col = static_cast<int>(i) % 2;
+        int row = static_cast<int>(i) / columns;
+        int col = static_cast<int>(i) % columns;
         float x = startX + col * (MiniPanelWidth + gapX);
         float y = startY + row * (MiniPanelHeight + gapY);
         drawMiniGrid(compareRuns_[i], x, y, MiniPanelWidth, MiniPanelHeight);
@@ -722,7 +732,7 @@ void Visualizer::drawMiniGrid(const CompareRun& run, float x, float y, float wid
     }
 
     const float gridX = x + 12.f;
-    const float gridY = y + 74.f;
+    const float gridY = y + 68.f;
     sf::RectangleShape cellShape(sf::Vector2f(MiniCellSize - 1.f, MiniCellSize - 1.f));
 
     for (int row = 0; row < grid_.rows(); ++row) {
@@ -773,16 +783,16 @@ void Visualizer::drawPanel() {
     window_.draw(panel);
 
     drawText("Algorithm", 14, PanelX, 102.f, TextDark, true);
-    drawText("Controls", 14, PanelX, 202.f, TextDark, true);
-    drawText("Speed", 14, PanelX, 408.f, TextDark, true);
-    drawText("Tools", 14, PanelX, 476.f, TextDark, true);
-    drawText("Legend", 14, PanelX, 588.f, TextDark, true);
+    drawText("Controls", 14, PanelX, 232.f, TextDark, true);
+    drawText("Speed", 14, PanelX, 424.f, TextDark, true);
+    drawText("Tools", 14, PanelX, 488.f, TextDark, true);
+    drawText("Legend", 14, PanelX, 592.f, TextDark, true);
 
-    drawLegendItem(PanelX, 612.f, CellStart, "Start");
-    drawLegendItem(PanelX + 82.f, 612.f, CellTarget, "Target");
-    drawLegendItem(PanelX + 172.f, 612.f, CellWall, "Wall");
-    drawLegendItem(PanelX, 638.f, CellVisited, "Visited");
-    drawLegendItem(PanelX + 126.f, 638.f, CellPath, "Path");
+    drawLegendItem(PanelX, 616.f, CellStart, "Start");
+    drawLegendItem(PanelX + 82.f, 616.f, CellTarget, "Target");
+    drawLegendItem(PanelX + 172.f, 616.f, CellWall, "Wall");
+    drawLegendItem(PanelX, 642.f, CellVisited, "Visited");
+    drawLegendItem(PanelX + 126.f, 642.f, CellPath, "Path");
 }
 
 void Visualizer::drawLegendItem(float x, float y, const sf::Color& color, const std::string& label) {

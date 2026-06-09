@@ -8,6 +8,7 @@ enum class AlgorithmType {
     Bfs,
     Dfs,
     Dijkstra,
+    AStar,
     FloydWarshall
 };
 
