@@ -249,7 +249,8 @@ namespace {
         std::vector<unsigned char> closed(total, 0);
 
         distance[source] = 0;
-        queue.push(QueueItem(std::make_pair(manhattanDistance(grid, source, target), 0), source));
+        int initialHeuristic = manhattanDistance(grid, source, target);
+        queue.push(QueueItem(std::make_pair(initialHeuristic, initialHeuristic), source));
 
         while (!queue.empty()) {
             QueueItem item = queue.top();
